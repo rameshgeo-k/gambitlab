@@ -7,7 +7,7 @@ button:disabled { opacity: .55; cursor: default; }
 button:focus-visible, a:focus-visible { outline: 3px solid #f4c76e; outline-offset: 2px; }
 .app-header { display: flex; align-items: center; gap: 12px; min-height: 66px; margin-bottom: 20px; border-bottom: 1px solid #3b483f; }
 .brand { font-size: 1.18rem; font-weight: 760; }
-.mark { font-size: 1.8rem; color: #f4c76e; }
+.mark { display: block; width: 30px; height: 30px; }
 .back, .credits { min-height: 44px; border: 0; background: transparent; }
 .back { font-size: 2rem; min-width: 44px; margin-left: -10px; }
 .credits { margin-left: auto; color: #d4ddce; }
@@ -25,18 +25,16 @@ p { color: #d4ddce; line-height: 1.5; }
 .board { display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); aspect-ratio: 1; overflow: hidden; border-radius: 8px; isolation: isolate; }
 .square { display: grid; place-items: center; padding: 0; margin: 0; position: relative; border: 0; min-width: 0; min-height: 0; }
 .square:focus-visible { outline-offset: -3px; z-index: 1; }
-.light { background: #e8d6aa; color: #354f40; }
-.dark { background: #658473; color: #fff2cd; }
-.square[aria-pressed=true] { background: #f5c968; color: #314438; }
-.piece { font-family: 'Segoe UI Symbol', 'Noto Sans Symbols 2', sans-serif; line-height: 1; font-size: clamp(22px, 9.5vw, 50px); pointer-events: none; }
-.piece.w { color: #fff9eb; -webkit-text-stroke: 1px #26221e; }
-.piece.b { color: #202822; -webkit-text-stroke: .45px #e1d4b1; }
+.light { background: #eee9d4; color: #425334; }
+.dark { background: #779358; color: #fff9e8; }
+.square[aria-pressed=true] { background: #d4dc86; color: #35472c; }
+.piece { display: block; width: 92%; height: 92%; transform: translateY(-3%); pointer-events: none; }
 .file, .rank { position: absolute; font-size: clamp(8px, 2.6vw, 12px); font-weight: 750; z-index: 1; pointer-events: none; }
 .file { right: 3px; bottom: 1px; }
 .rank { left: 2px; top: 1px; }
 .target, .capture { position: absolute; pointer-events: none; border-radius: 50%; }
-.target { width: 26%; aspect-ratio: 1; background: #18271e77; }
-.capture { inset: 2px; border: 3px solid #2c442e90; }
+.target { width: 26%; aspect-ratio: 1; background: #2b3e28aa; }
+.capture { inset: 2px; border: 3px solid #2b3e2899; }
 .position { margin: 9px 0 14px; font-size: .9rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .primary, .secondary { min-height: 46px; border-radius: 8px; padding: 0 13px; font-weight: 650; }

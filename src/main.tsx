@@ -8,10 +8,18 @@ import { readProgress, saveProgress } from './progress'
 import './style.css'
 
 type Piece = 'p' | 'n' | 'b' | 'r' | 'q' | 'k'
-const symbols = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
+const pieceImage = (color: 'w' | 'b', piece: Piece) => `${import.meta.env.BASE_URL}pieces/${color}-${piece}.svg`
 const names = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' }
 const files = [...'abcdefgh']
 const ranks = [...'87654321']
+
+// Load the small, local set while the learner is still in the catalogue.
+for (const color of ['w', 'b'] as const) {
+  for (const piece of Object.keys(names) as Piece[]) {
+    const image = new Image()
+    image.src = pieceImage(color, piece)
+  }
+}
 
 function Board({ game, side, selected, onTap }: {
   game: Chess; side: 'w' | 'b'; selected: Square | null; onTap: (square: Square) => void;
@@ -28,7 +36,7 @@ function Board({ game, side, selected, onTap }: {
         onClick={() => onTap(square)} className={`square ${(row + col) % 2 ? 'dark' : 'light'}`}>
         {col === 0 && <span className="rank" aria-hidden="true">{rank}</span>}
         {row === 7 && <span className="file" aria-hidden="true">{file}</span>}
-        {piece && <span className={`piece ${piece.color}`} aria-hidden="true">{symbols[piece.type]}&#xfe0e;</span>}
+        {piece && <img className="piece" src={pieceImage(piece.color, piece.type)} alt="" draggable={false} />}
         {targets.has(square) && <span aria-hidden="true" className={piece ? 'capture' : 'target'} />}
       </button>
     }))}
@@ -194,7 +202,7 @@ function GambitLab() {
   const count = lessons.filter(item => completed.includes(item.id)).length
   return <main>
     <header className="app-header">
-      {page === 'catalogue' ? <span className="mark" aria-hidden="true">♞</span> : <button className="back" aria-label="Go back" onClick={back}>‹</button>}
+      {page === 'catalogue' ? <img className="mark" src={pieceImage('w', 'n')} alt="" /> : <button className="back" aria-label="Go back" onClick={back}>‹</button>}
       <div className="brand">GambitLab</div>
       {page === 'catalogue' && <button className="credits" onClick={() => navigate('credits')}>Licenses</button>}
     </header>
