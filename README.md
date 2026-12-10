@@ -4,10 +4,10 @@ GambitLab is an offline Android opening trainer. The first slice includes the St
 
 ## Install the test APK
 
-Open [GambitLab-0.1.0-debug.apk](artifacts/GambitLab-0.1.0-debug.apk) on a device running Android 6.0 or newer with WebView 90 or newer, or install it over USB with:
+Open [GambitLab-0.1.1-debug.apk](artifacts/GambitLab-0.1.1-debug.apk) on a device running Android 6.0 or newer with WebView 90 or newer, or install it over USB with:
 
 ```powershell
-adb install -r artifacts/GambitLab-0.1.0-debug.apk
+adb install -r artifacts/GambitLab-0.1.1-debug.apk
 ```
 
 The APK uses the Android debug signing key. Keep the application ID `com.gambitlab.app` and use the same signing key for in-place test updates. Increment the Android version code for each new build intended for distribution. An in-place update retains progress. Uninstalling clears app data.
@@ -35,6 +35,12 @@ Gradle writes the APK to `android/app/build/outputs/apk/debug/app-debug.apk`. Fo
 | Board and curriculum | Project code, original lesson text and Unicode chess characters. |
 
 The APK bundles the application dependency license texts and makes them available on the Licenses screen.
+
+## Board and piece themes
+
+Open **Themes** from the catalogue to select Green or Blue Gray independently of Staunty or GambitLab Custom. The app remembers both choices locally.
+
+The default Staunty pieces are unmodified SVGs by sadsnake1, licensed under CC BY-NC-SA 4.0. The artwork and its license are isolated in [`public/pieces/staunty`](public/pieces/staunty/ATTRIBUTION.txt) and the attribution and license are available offline in the app. The GambitLab Custom set is a separate set of project assets. A commercial build must exclude the Staunty files or obtain separate permission.
 
 ## Android smoke test
 

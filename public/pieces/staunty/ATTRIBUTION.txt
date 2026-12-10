@@ -1,0 +1,12 @@
+Staunty chess pieces by sadsnake1
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+
+Original SVGs, redistributed unmodified. This separate license applies to
+the Staunty artwork in this directory and does not license it under GambitLab's
+MIT license. Remove the Staunty assets from a commercial build unless you
+obtain separate permission from the rights holder.
+
+Source: https://github.com/lichess-org/lila/tree/444375493f955e8863cc39b6780a456183a8d3a0/public/piece/staunty
+Upstream attribution: https://github.com/lichess-org/lila/blob/444375493f955e8863cc39b6780a456183a8d3a0/COPYING.md
+License: https://creativecommons.org/licenses/by-nc-sa/4.0/
+The full license text is bundled as LICENSE.txt.

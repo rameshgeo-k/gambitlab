@@ -5,29 +5,25 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { lessonGame, lessons, opening, type Lesson } from './curriculum'
 import { readProgress, saveProgress } from './progress'
+import { boardThemes, defaultThemes, pieceThemes, readThemes, saveThemes, type Themes } from './themes'
 import './style.css'
 
 type Piece = 'p' | 'n' | 'b' | 'r' | 'q' | 'k'
-const pieceImage = (color: 'w' | 'b', piece: Piece) => `${import.meta.env.BASE_URL}pieces/${color}-${piece}.svg`
+const pieceImage = (color: 'w' | 'b', piece: Piece, theme: Themes['pieces']) => {
+  const file = theme === 'staunty' ? `staunty/${color}${piece.toUpperCase()}.svg` : `${color}-${piece}.svg`
+  return `${import.meta.env.BASE_URL}pieces/${file}`
+}
 const names = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' }
 const files = [...'abcdefgh']
 const ranks = [...'87654321']
 
-// Load the small, local set while the learner is still in the catalogue.
-for (const color of ['w', 'b'] as const) {
-  for (const piece of Object.keys(names) as Piece[]) {
-    const image = new Image()
-    image.src = pieceImage(color, piece)
-  }
-}
-
-function Board({ game, side, selected, onTap }: {
-  game: Chess; side: 'w' | 'b'; selected: Square | null; onTap: (square: Square) => void;
+function Board({ game, side, selected, onTap, themes }: {
+  game: Chess; side: 'w' | 'b'; selected: Square | null; onTap: (square: Square) => void; themes: Themes;
 }) {
   const targets = new Set(selected ? game.moves({ square: selected, verbose: true }).map(move => move.to) : [])
   const shownFiles = side === 'w' ? files : [...files].reverse()
   const shownRanks = side === 'w' ? ranks : [...ranks].reverse()
-  return <div className="board" role="group" aria-label="Chessboard">
+  return <div className="board" data-board-theme={themes.board} data-piece-theme={themes.pieces} role="group" aria-label="Chessboard">
     {shownRanks.flatMap((rank, row) => shownFiles.map((file, col) => {
       const square = (file + rank) as Square
       const piece = game.get(square)
@@ -36,14 +32,14 @@ function Board({ game, side, selected, onTap }: {
         onClick={() => onTap(square)} className={`square ${(row + col) % 2 ? 'dark' : 'light'}`}>
         {col === 0 && <span className="rank" aria-hidden="true">{rank}</span>}
         {row === 7 && <span className="file" aria-hidden="true">{file}</span>}
-        {piece && <img className="piece" src={pieceImage(piece.color, piece.type)} alt="" draggable={false} />}
+        {piece && <img className="piece" src={pieceImage(piece.color, piece.type, themes.pieces)} alt="" draggable={false} />}
         {targets.has(square) && <span aria-hidden="true" className={piece ? 'capture' : 'target'} />}
       </button>
     }))}
   </div>
 }
 
-type Page = 'catalogue' | 'opening' | 'lesson' | 'explore' | 'credits'
+type Page = 'catalogue' | 'opening' | 'lesson' | 'explore' | 'themes' | 'credits'
 
 function GambitLab() {
   const [page, setPage] = useState<Page>('catalogue')
@@ -57,6 +53,10 @@ function GambitLab() {
   const [ready, setReady] = useState(false)
   const [storageIssue, setStorageIssue] = useState('')
   const [thinking, setThinking] = useState(false)
+  const [themes, setThemes] = useState(defaultThemes)
+  const [themesReady, setThemesReady] = useState(false)
+  const [themeIssue, setThemeIssue] = useState('')
+  const themeWrites = useRef(Promise.resolve())
   const workerRef = useRef<Worker | null>(null)
   const timeoutRef = useRef<number | undefined>(undefined)
   const game = page === 'lesson' ? lessonGame(lesson, plies) : new Chess()
@@ -92,6 +92,35 @@ function GambitLab() {
 
   const backRef = useRef(back)
   backRef.current = back
+
+  useEffect(() => {
+    let alive = true
+    void readThemes().then(saved => {
+      if (alive) setThemes(saved)
+    }).catch(() => {
+      if (alive) setThemeIssue('Saved themes could not be read.')
+    }).finally(() => {
+      if (alive) setThemesReady(true)
+    })
+    return () => { alive = false }
+  }, [])
+
+  useEffect(() => {
+    for (const color of ['w', 'b'] as const) {
+      for (const piece of Object.keys(names) as Piece[]) {
+        const image = new Image()
+        image.src = pieceImage(color, piece, themes.pieces)
+      }
+    }
+  }, [themes.pieces])
+
+  function updateThemes(next: Themes) {
+    setThemes(next)
+    themeWrites.current = themeWrites.current.then(() => saveThemes(next)).then(
+      () => setThemeIssue(''),
+      () => setThemeIssue('Theme changes could not be saved.'),
+    )
+  }
 
   useEffect(() => {
     let alive = true
@@ -202,7 +231,7 @@ function GambitLab() {
   const count = lessons.filter(item => completed.includes(item.id)).length
   return <main>
     <header className="app-header">
-      {page === 'catalogue' ? <img className="mark" src={pieceImage('w', 'n')} alt="" /> : <button className="back" aria-label="Go back" onClick={back}>‹</button>}
+      {page === 'catalogue' ? <img className="mark" src={pieceImage('w', 'n', 'custom')} alt="" /> : <button className="back" aria-label="Go back" onClick={back}>‹</button>}
       <div className="brand">GambitLab</div>
       {page === 'catalogue' && <button className="credits" onClick={() => navigate('credits')}>Licenses</button>}
     </header>
@@ -214,6 +243,28 @@ function GambitLab() {
         <strong>{opening.name}</strong>
         <span>{count} of {lessons.length} lessons complete <span aria-hidden="true"> →</span></span>
       </button>
+      <button className="secondary full" onClick={() => navigate('themes')}>Themes</button>
+    </>}
+
+    {page === 'themes' && <>
+      <h1>Themes</h1>
+      <fieldset className="theme-options" disabled={!themesReady}>
+        <legend>Board</legend>
+        {(Object.keys(boardThemes) as Themes['board'][]).map(board => <label key={board}>
+          <input type="radio" name="board-theme" checked={themes.board === board}
+            onChange={() => updateThemes({ ...themes, board })} />
+          {boardThemes[board]}
+        </label>)}
+      </fieldset>
+      <fieldset className="theme-options" disabled={!themesReady}>
+        <legend>Pieces</legend>
+        {(Object.keys(pieceThemes) as Themes['pieces'][]).map(pieces => <label key={pieces}>
+          <input type="radio" name="piece-theme" checked={themes.pieces === pieces}
+            onChange={() => updateThemes({ ...themes, pieces })} />
+          {pieceThemes[pieces]}
+        </label>)}
+      </fieldset>
+      {themeIssue && <p className="feedback" role="alert">{themeIssue}</p>}
     </>}
 
     {page === 'opening' && <>
@@ -232,7 +283,7 @@ function GambitLab() {
       <div className="eyebrow">{opening.name}</div>
       <h1>{page === 'lesson' ? lesson.title : 'Explore'}</h1>
       <p>{page === 'lesson' ? lesson.goal : 'Play both sides from the Stafford Gambit and ask the local engine for a suggestion.'}</p>
-      <Board game={game} side={page === 'lesson' ? lesson.side : 'w'} selected={selected} onTap={tap} />
+      <Board game={game} side={page === 'lesson' ? lesson.side : 'w'} selected={selected} onTap={tap} themes={themes} />
       <p className="position" aria-live="polite">{game.isCheckmate() ? 'Checkmate' : game.isDraw() ? 'Draw' : `${game.turn() === 'w' ? 'White' : 'Black'} to move${game.isCheck() ? ' · Check' : ''}`}</p>
       {promotion && <div className="actions" role="group" aria-label="Choose promotion piece">
         {(['q', 'r', 'b', 'n'] as const).map(piece => <button key={piece} className="secondary" onClick={() => commit(promotion.from, promotion.to, piece)}>{names[piece]}</button>)}
@@ -253,9 +304,15 @@ function GambitLab() {
     </>}
 
     {page === 'credits' && <>
-      <h1>Open-source licenses</h1>
-      <ul className="license-list">{['chess.js', 'react', 'react-dom', 'scheduler', 'capacitor-core', 'capacitor-android', 'capacitor-app', 'capacitor-preferences'].map(name =>
-        <li key={name}><a href={`/notices/${name}.txt`} onClick={event => {
+      <h1>Licenses and attribution</h1>
+      <p>Staunty by sadsnake1 · CC BY-NC-SA 4.0</p>
+      <ul className="license-list">{[
+        { name: 'Staunty attribution', path: 'pieces/staunty/ATTRIBUTION.txt' },
+        { name: 'Staunty license text', path: 'pieces/staunty/LICENSE.txt' },
+        ...['chess.js', 'react', 'react-dom', 'scheduler', 'capacitor-core', 'capacitor-android', 'capacitor-app', 'capacitor-preferences']
+          .map(name => ({ name, path: `notices/${name}.txt` })),
+      ].map(({ name, path }) =>
+        <li key={name}><a href={`${import.meta.env.BASE_URL}${path}`} onClick={event => {
           event.preventDefault()
           const url = event.currentTarget.href
           void fetch(url).then(response => {

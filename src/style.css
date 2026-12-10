@@ -22,13 +22,15 @@ p { color: #d4ddce; line-height: 1.5; }
 .lesson-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .lesson-row small { display: block; margin-top: 3px; }
 .notation { font-family: ui-monospace, monospace; background: #242f27; border-radius: 8px; padding: 12px; overflow-wrap: anywhere; }
-.board { display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); aspect-ratio: 1; overflow: hidden; border-radius: 8px; isolation: isolate; }
+.board { --board-light: #ebecd0; --board-dark: #779556; --board-ink: #26341e; display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); aspect-ratio: 1; overflow: hidden; border-radius: 8px; isolation: isolate; }
+.board[data-board-theme="blue-gray"] { --board-light: #d2e3e3; --board-dark: #8da7b0; --board-ink: #263c43; }
 .square { display: grid; place-items: center; padding: 0; margin: 0; position: relative; border: 0; min-width: 0; min-height: 0; }
 .square:focus-visible { outline-offset: -3px; z-index: 1; }
-.light { background: #eee9d4; color: #425334; }
-.dark { background: #779358; color: #fff9e8; }
+.light { background: var(--board-light); color: var(--board-ink); }
+.dark { background: var(--board-dark); color: var(--board-ink); }
 .square[aria-pressed=true] { background: #d4dc86; color: #35472c; }
 .piece { display: block; width: 96%; height: 96%; transform: translateY(-4%); pointer-events: none; }
+.board[data-piece-theme="staunty"] .piece { width: 100%; height: 100%; object-fit: contain; transform: none; }
 .file, .rank { position: absolute; font-size: clamp(8px, 2.6vw, 12px); font-weight: 750; z-index: 1; pointer-events: none; }
 .file { right: 3px; bottom: 1px; }
 .rank { left: 2px; top: 1px; }
@@ -41,6 +43,10 @@ p { color: #d4ddce; line-height: 1.5; }
 .primary { background: #f4c76e; color: #24281e; border: 1px solid #f4c76e; }
 .secondary { background: #28352b; border: 1px solid #536357; }
 .full { margin-top: 15px; width: 100%; }
+.theme-options { min-width: 0; margin: 16px 0; border: 1px solid #47564a; border-radius: 10px; padding: 4px 12px; }
+.theme-options legend { padding: 0 5px; color: #d4ddce; font-weight: 650; }
+.theme-options label { display: flex; align-items: center; gap: 10px; min-height: 46px; cursor: pointer; }
+.theme-options input { width: 18px; height: 18px; margin: 0; accent-color: #f4c76e; }
 .feedback { color: #f4c76e; }
 .result { padding: 15px; background: #26352b; border-radius: 8px; }
 .result p { margin-top: 6px; }
