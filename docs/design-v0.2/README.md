@@ -2,7 +2,7 @@
 
 Baseline `2f8b1ff` · Android-first · Stafford Gambit only
 
-[Installable Android prototype](GambitLab-0.2.1-prototype-debug.apk) · [Small dark](screenshots/small/dark/) · [Small light](screenshots/small/light/) · [Standard dark](screenshots/standard/dark/) · [Standard light](screenshots/standard/light/) · [Native Android evidence](screenshots/android/)
+[Installable Android prototype](../../artifacts/GambitLab-0.2.1-prototype-debug.apk) · [Small dark](screenshots/small/dark/) · [Small light](screenshots/small/light/) · [Standard dark](screenshots/standard/dark/) · [Standard light](screenshots/standard/light/) · [Native Android evidence](screenshots/android/)
 
 ## Navigation and screen inventory
 

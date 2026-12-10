@@ -2,7 +2,7 @@
 
 Baseline `b826d77`. This review build uses Android version code 5 with application ID `com.gambitlab.app`.
 
-[Signed Android review APK](GambitLab-0.2.1-review-debug.apk) · [Native Android screenshots](android/) · [Viewport screenshots](after/)
+[Signed Android review APK](../../../artifacts/GambitLab-0.2.1-review-debug.apk) · [Native Android screenshots](android/) · [Viewport screenshots](after/)
 
 ## Before and after
 

@@ -2,12 +2,21 @@
 
 GambitLab is an offline Android opening trainer. The first slice includes the Stafford Gambit catalogue entry, three guided lessons and a board for exploring the opening with a local move suggestion. The app runs from packaged assets and saves completed lessons in Android SharedPreferences through Capacitor Preferences.
 
-## Install the test APK
+## Android APK downloads
 
-Open [GambitLab-0.1.1-debug.apk](artifacts/GambitLab-0.1.1-debug.apk) on a device running Android 6.0 or newer with WebView 90 or newer, or install it over USB with:
+All installable builds are in [`artifacts/`](artifacts/).
+
+| Build | APK |
+| --- | --- |
+| **Latest · v0.2.1 design review corrections** | [Download](artifacts/GambitLab-0.2.1-review-debug.apk) |
+| v0.2.1 interactive design prototype | [Download](artifacts/GambitLab-0.2.1-prototype-debug.apk) |
+| v0.1.1 Staunty and board themes | [Download](artifacts/GambitLab-0.1.1-debug.apk) |
+| v0.1.0 Stafford Gambit baseline | [Download](artifacts/GambitLab-0.1.0-debug.apk) |
+
+Open the latest APK on a device running Android 6.0 or newer with WebView 90 or newer, or install it over USB:
 
 ```powershell
-adb install -r artifacts/GambitLab-0.1.1-debug.apk
+adb install -r artifacts/GambitLab-0.2.1-review-debug.apk
 ```
 
 The APK uses the Android debug signing key. Keep the application ID `com.gambitlab.app` and use the same signing key for in-place test updates. Increment the Android version code for each new build intended for distribution. An in-place update retains progress. Uninstalling clears app data.
