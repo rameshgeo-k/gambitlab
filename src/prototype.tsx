@@ -1,0 +1,90 @@
+import { useState, type ReactNode } from 'react'
+import { lessons, opening } from './curriculum'
+import type { Learning, Mistake } from './learning'
+
+export const tabs = { home: 'Home', library: 'Library', practice: 'Practice', progress: 'Progress' } as const
+export type Tab = keyof typeof tabs
+export type Page = Tab | 'opening' | 'lesson' | 'trap' | 'defense' | 'complete' | 'variations'
+  | 'computer' | 'analysis' | 'unexpected' | 'compare' | 'recommend' | 'mistakes' | 'settings' | 'themes' | 'credits'
+
+export const responses = {
+  accepted: { title: 'Accepted', moves: opening.moves, description: 'White takes on c6. Black recaptures with the d-pawn and opens lines for development.' },
+  declined: { title: 'Declined', moves: [...opening.moves.slice(0, 6), 'Nf3'], description: 'White retreats the knight instead of taking on c6. This is a reference position for Explore, with no guided lesson attached.' },
+} as const
+export type Response = keyof typeof responses
+
+export function Heading({ title, detail }: { title: string; detail?: string }) {
+  return <div className="screen-title"><h1>{title}</h1>{detail && <p>{detail}</p>}</div>
+}
+
+export function Row({ title, detail, onClick, disabled = false }: {
+  title: string; detail?: string; onClick: () => void; disabled?: boolean;
+}) {
+  return <button className="line-row" onClick={onClick} disabled={disabled}>
+    <span><strong>{title}</strong>{detail && <small>{detail}</small>}</span><span aria-hidden="true">›</span>
+  </button>
+}
+
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return <section className="section"><h2>{title}</h2>{children}</section>
+}
+
+export function Library({ open, compare, completed }: { open: () => void; compare: () => void; completed: boolean }) {
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState('all')
+  const matches = [opening.name, opening.eco, 'Petrov Defense'].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+    && (filter !== 'unfinished' || !completed) && (filter !== 'completed' || completed)
+  return <>
+    <Heading title="Gambit library" />
+    <label className="field">Search gambits<input type="search" placeholder="Try Stafford or C42" value={query} onChange={event => setQuery(event.target.value)} /></label>
+    <label className="field">Lesson status<select value={filter} onChange={event => setFilter(event.target.value)}>
+      <option value="all">All gambits</option><option value="unfinished">To finish</option><option value="completed">Completed</option>
+    </select></label>
+    {matches ? <Row title={opening.name} detail={opening.eco} onClick={open} /> : <div className="empty" role="status">
+      <strong>No matching gambits</strong><p>Try a different name or clear your filters.</p>
+      <button className="secondary" onClick={() => { setQuery(''); setFilter('all') }}>Clear search and filters</button>
+    </div>}
+    <Row title="Compare responses" detail="Accepted and declined Stafford lines" onClick={compare} />
+  </>
+}
+
+export function Recommendation({ go }: { go: (page: Page) => void }) {
+  const [interest, setInterest] = useState('attack')
+  const [answer, setAnswer] = useState(false)
+  return <>
+    <Heading title="Gambit recommendation" detail="Try a goal-based suggestion from the available Stafford material." />
+    <label className="field">What do you want to practise?<select value={interest} onChange={event => { setInterest(event.target.value); setAnswer(false) }}>
+      <option value="attack">Attacking patterns</option><option value="defense">Defensive development</option>
+    </select></label>
+    <button className="primary" onClick={() => setAnswer(true)}>See suggestion</button>
+    {answer && <Section title="Stafford Gambit">
+      <p>{interest === 'defense' ? 'Practise development as White in Defend as White.' : 'Practise the f2 attack and queen bait as Black.'} This suggestion follows your selected goal.</p>
+      <Row title="Open Stafford Gambit" onClick={() => go('opening')} />
+    </Section>}
+    <p className="note">Prototype scope · one gambit is available. Cross-gambit personalization and player modelling are unavailable.</p>
+  </>
+}
+
+export function ProgressScreen({ completed, learning, go }: { completed: string[]; learning: Learning; go: (p: Page) => void }) {
+  const total = lessons.filter(item => completed.includes(item.id)).length
+  return <>
+    <Heading title="Learning progress" detail="Stafford Gambit" />
+    <div className="progress-total"><strong>{total} / {lessons.length}</strong><span>guided lessons complete</span></div>
+    <progress max={lessons.length} value={total} aria-label="Guided lessons complete" />
+    {total === 0 && <p>No lessons completed yet. Start with Aim at f2.</p>}
+    <Section title="Lesson history">
+      {lessons.map(item => <div className="status-row" key={item.id}><span>{item.title}</span><strong>{completed.includes(item.id) ? 'Complete' : 'To do'}</strong></div>)}
+    </Section>
+    <Row title="Mistake review" detail={`${learning.mistakes.length} saved positions`} onClick={() => go('mistakes')} />
+    <p className="note">Completion records practice. Mastery scoring is outside this prototype.</p>
+  </>
+}
+
+export function Mistakes({ items, review }: { items: Mistake[]; review: (item: Mistake) => void }) {
+  return <>
+    <Heading title="Mistake review" detail="Legal moves played outside the guided line are saved here." />
+    {items.length ? items.map((item, index) => <Row key={index} title={`${item.played} instead of ${item.expected}`}
+      detail={lessons.find(lesson => lesson.id === item.lesson)?.title} onClick={() => review(item)} />)
+      : <div className="empty"><strong>No saved mistakes</strong><p>Try a guided lesson to start collecting positions for review.</p></div>}
+  </>
+}
