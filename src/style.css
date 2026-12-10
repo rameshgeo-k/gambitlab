@@ -28,7 +28,7 @@ p { color: #d4ddce; line-height: 1.5; }
 .light { background: #eee9d4; color: #425334; }
 .dark { background: #779358; color: #fff9e8; }
 .square[aria-pressed=true] { background: #d4dc86; color: #35472c; }
-.piece { display: block; width: 92%; height: 92%; transform: translateY(-3%); pointer-events: none; }
+.piece { display: block; width: 96%; height: 96%; transform: translateY(-4%); pointer-events: none; }
 .file, .rank { position: absolute; font-size: clamp(8px, 2.6vw, 12px); font-weight: 750; z-index: 1; pointer-events: none; }
 .file { right: 3px; bottom: 1px; }
 .rank { left: 2px; top: 1px; }
