@@ -5,7 +5,22 @@ import type { Learning, Mistake } from './learning'
 export const tabs = { home: 'Home', library: 'Library', practice: 'Practice', progress: 'Progress' } as const
 export type Tab = keyof typeof tabs
 export type Page = Tab | 'opening' | 'lesson' | 'trap' | 'defense' | 'complete' | 'variations'
-  | 'computer' | 'analysis' | 'unexpected' | 'compare' | 'recommend' | 'mistakes' | 'settings' | 'themes' | 'credits'
+  | 'demonstration' | 'computer' | 'analysis' | 'unexpected' | 'compare' | 'recommend' | 'mistakes' | 'settings' | 'themes' | 'credits'
+
+export const gambitMetadata = `Play as Black · ${opening.eco} · ${lessons.length} lessons`
+const tabPaths: Record<Tab, string> = {
+  home: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',
+  library: 'M4 5h6a2 2 0 0 1 2 2v13a3 3 0 0 0-3-2H4z M20 5h-6a2 2 0 0 0-2 2v13a3 3 0 0 1 3-2h5z',
+  practice: 'M12 2 4 13h7l-1 9 10-12h-8z',
+  progress: 'M4 20h16 M6 17v-4 M12 17V8 M18 17V4',
+}
+
+export function TabIcon({ tab }: { tab: Tab }) {
+  return <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"
+    fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    <path d={tabPaths[tab]} />
+  </svg>
+}
 
 export const responses = {
   accepted: { title: 'Accepted', moves: opening.moves, description: 'White takes on c6. Black recaptures with the d-pawn and opens lines for development.' },
@@ -40,7 +55,7 @@ export function Library({ open, compare, completed }: { open: () => void; compar
     <label className="field">Lesson status<select value={filter} onChange={event => setFilter(event.target.value)}>
       <option value="all">All gambits</option><option value="unfinished">To finish</option><option value="completed">Completed</option>
     </select></label>
-    {matches ? <Row title={opening.name} detail={opening.eco} onClick={open} /> : <div className="empty" role="status">
+    {matches ? <Row title={opening.name} detail={gambitMetadata} onClick={open} /> : <div className="empty" role="status">
       <strong>No matching gambits</strong><p>Try a different name or clear your filters.</p>
       <button className="secondary" onClick={() => { setQuery(''); setFilter('all') }}>Clear search and filters</button>
     </div>}
@@ -75,16 +90,16 @@ export function ProgressScreen({ completed, learning, go }: { completed: string[
     <Section title="Lesson history">
       {lessons.map(item => <div className="status-row" key={item.id}><span>{item.title}</span><strong>{completed.includes(item.id) ? 'Complete' : 'To do'}</strong></div>)}
     </Section>
-    <Row title="Mistake review" detail={`${learning.mistakes.length} saved positions`} onClick={() => go('mistakes')} />
+    <Row title="Lesson deviations" detail={`${learning.mistakes.length} saved positions`} onClick={() => go('mistakes')} />
     <p className="note">Completion records practice. Mastery scoring is outside this prototype.</p>
   </>
 }
 
-export function Mistakes({ items, review }: { items: Mistake[]; review: (item: Mistake) => void }) {
+export function Deviations({ items, review }: { items: Mistake[]; review: (item: Mistake) => void }) {
   return <>
-    <Heading title="Mistake review" detail="Legal moves played outside the guided line are saved here." />
+    <Heading title="Lesson deviations" detail="Review legal alternatives to the lesson line. These positions have no engine classification." />
     {items.length ? items.map((item, index) => <Row key={index} title={`${item.played} instead of ${item.expected}`}
       detail={lessons.find(lesson => lesson.id === item.lesson)?.title} onClick={() => review(item)} />)
-      : <div className="empty"><strong>No saved mistakes</strong><p>Try a guided lesson to start collecting positions for review.</p></div>}
+      : <div className="empty"><strong>No saved deviations</strong><p>Try a practice drill to collect positions for review.</p></div>}
   </>
 }

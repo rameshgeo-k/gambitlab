@@ -7,13 +7,14 @@ import { Board, names, pieceImage, type Piece } from './board'
 import { lessonGame, lessons, opening, type Lesson } from './curriculum'
 import { initialLearning, readLearning, saveLearning, type Learning, type Mistake } from './learning'
 import { readProgress, saveProgress } from './progress'
-import { Heading, Library, Mistakes, ProgressScreen, Recommendation, Row, Section, responses, tabs, type Page, type Response, type Tab } from './prototype'
+import { Deviations, Heading, Library, ProgressScreen, Recommendation, Row, Section, TabIcon, gambitMetadata, responses, tabs, type Page, type Response, type Tab } from './prototype'
+import { demonstrate, legalAnnotation, lessonStep, navigationBack } from './training'
 import { boardThemes, defaultThemes, pieceThemes, readThemes, saveThemes, type Themes } from './themes'
 import './style.css'
 
 const lessonPage = (item: Lesson): Page => item.id === 'trap' ? 'trap' : item.id === 'defense' ? 'defense' : 'lesson'
 const sideName = (side: 'w' | 'b') => side === 'w' ? 'White' : 'Black'
-const boardPages: Page[] = ['lesson', 'trap', 'defense', 'computer', 'analysis', 'unexpected', 'variations']
+const boardPages: Page[] = ['lesson', 'trap', 'defense', 'demonstration', 'computer', 'analysis', 'unexpected', 'variations']
 const licenseNames = ['chess.js', 'react', 'react-dom', 'scheduler', 'capacitor-core', 'capacitor-android', 'capacitor-app', 'capacitor-preferences']
 type ReviewPosition = Pick<Mistake, 'fen' | 'played' | 'expected'> & { source: 'lesson' | 'opponent' }
 
@@ -24,6 +25,7 @@ function GambitLab() {
   const [plies, setPlies] = useState(0)
   const [response, setResponse] = useState<Response>('accepted')
   const [step, setStep] = useState(0)
+  const [demoStep, setDemoStep] = useState(0)
   const [seed, setSeed] = useState<Response>('accepted')
   const [review, setReview] = useState<ReviewPosition | null>(null)
   const [player, setPlayer] = useState<'w' | 'b'>('w')
@@ -31,7 +33,8 @@ function GambitLab() {
   const [selected, setSelected] = useState<Square | null>(null)
   const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null)
   const [message, setMessage] = useState('')
-  const [tone, setTone] = useState<'good' | 'warn' | 'neutral'>('neutral')
+  const [tone, setTone] = useState<'good' | 'warn' | 'hint' | 'neutral'>('neutral')
+  const [annotation, setAnnotation] = useState<{ fen: string; san: string; label: string } | null>(null)
   const [completed, setCompleted] = useState<string[]>([])
   const [themes, setThemes] = useState(defaultThemes)
   const [learning, setLearning] = useState(initialLearning)
@@ -48,8 +51,9 @@ function GambitLab() {
   const isLesson = page === 'lesson' || page === 'trap' || page === 'defense'
   const playable = page === 'analysis' || page === 'computer' || page === 'unexpected'
   const isBoard = boardPages.includes(page)
-  const game = isLesson || page === 'complete' ? lessonGame(lesson, plies)
-    : new Chess(page === 'unexpected' && review ? review.fen : undefined)
+  const demo = page === 'demonstration' ? demonstrate(lesson, demoStep) : null
+  const game = demo?.game ?? (isLesson || page === 'complete' ? lessonGame(lesson, plies)
+    : new Chess(page === 'unexpected' && review ? review.fen : undefined))
   if (page === 'variations') for (const san of responses[response].moves.slice(0, step)) game.move(san)
   if (playable) {
     if (page !== 'unexpected' || !review) for (const san of responses[seed].moves) game.move(san)
@@ -57,6 +61,7 @@ function GambitLab() {
   }
   const history = game.history({ verbose: true })
   const last = history[history.length - 1]
+  const annotatedMove = annotation?.fen === game.fen() ? legalAnnotation(game, annotation.san) : null
   const total = lessons.filter(item => completed.includes(item.id)).length
   const nextLesson = lessons.find(item => !completed.includes(item.id)) ?? lessons[0]
   const checkpoint = learning.checkpoint
@@ -81,6 +86,7 @@ function GambitLab() {
     stopAnalysis()
     setSelected(null)
     setPromotion(null)
+    setAnnotation(null)
     setEngineFailed(false)
     feedback('')
   }
@@ -102,7 +108,7 @@ function GambitLab() {
       setPromotion(null)
     } else if (stack.length > 1) {
       clearInteraction()
-      setStack(current => current.slice(0, -1))
+      setStack(current => navigationBack(current, 'home'))
       window.scrollTo(0, 0)
     } else if (page !== 'home') {
       selectTab('home')
@@ -194,6 +200,18 @@ function GambitLab() {
     changePage(lessonPage(item), replace)
   }
 
+  function showDemo(item: Lesson) {
+    setLesson(item)
+    setDemoStep(0)
+    changePage('demonstration')
+  }
+
+  function showHint() {
+    const san = lesson.line[plies]
+    setAnnotation({ fen: game.fen(), san, label: 'Hint' })
+    feedback(lesson.hints[plies / 2], 'hint')
+  }
+
   function openBoard(next: 'analysis' | 'computer', branch: Response = 'accepted') {
     setSeed(branch)
     setPlayed([])
@@ -219,6 +237,7 @@ function GambitLab() {
     const move = game.move({ from, to, promotion: piece })
     setPromotion(null)
     setSelected(null)
+    setAnnotation(null)
     stopAnalysis()
     if (playable) {
       setPlayed([...played, move.san])
@@ -233,7 +252,7 @@ function GambitLab() {
       if (!list.some(item => item.fen === fen && item.played === move.san)) {
         updateLearning({ mistakes: [mistake, ...list].slice(0, 50) })
       }
-      feedback(`${move.san} is legal. Try a move that fits the lesson, or review this deviation.`, 'warn')
+      feedback(`${move.san} is legal. It differs from this drill’s line.`, 'warn')
       return
     }
     const next = Math.min(plies + 2, lesson.line.length)
@@ -269,6 +288,7 @@ function GambitLab() {
     stopAnalysis()
     setEngineFailed(false)
     setThinking(true)
+    setAnnotation(null)
     feedback(playMove ? 'Computer is thinking…' : 'Engine analysing…')
     function unavailable(text: string) {
       stopAnalysis()
@@ -280,13 +300,16 @@ function GambitLab() {
       workerRef.current = worker
       worker.onmessage = ({ data }) => {
         if (workerRef.current !== worker) return
-        if (data.error || (playMove && !data.best)) {
+        const result = legalAnnotation(new Chess(fen), data.best)
+        if (data.error || (data.best && !result) || (playMove && !result)) {
           unavailable('Engine unavailable. Try again.')
           return
         }
         stopAnalysis()
-        if (playMove) setPlayed(history => [...history, data.best])
-        feedback(data.best ? `${playMove ? 'Computer played' : 'Engine suggests'} ${data.best}.` : 'No legal move.')
+        if (playMove && result) setPlayed(history => [...history, result.san])
+        if (!playMove && result) setAnnotation({ fen, san: result.san, label: 'Engine suggestion' })
+        feedback(result ? `${playMove ? 'Computer played' : 'Engine suggests'} ${result.san}.` : 'No legal move.',
+          !playMove && result ? 'hint' : 'neutral')
       }
       worker.onerror = () => unavailable('Engine unavailable. Try again.')
       timer.current = window.setTimeout(() => unavailable('Engine timed out. Try again.'), 5000)
@@ -302,17 +325,20 @@ function GambitLab() {
   }, [computerFen, active, engineFailed])
 
   const activeTab = stack[0]
-  const heading = isLesson ? lesson.title : page === 'computer' ? 'Computer practice'
+  const heading = isLesson || demo ? lesson.title : page === 'computer' ? 'Computer practice'
     : page === 'unexpected' ? 'Unexpected move analysis' : page === 'variations' ? 'Opponent variations' : 'Position analysis'
   const lastMistake = learning.mistakes.find(item => item.lesson === lesson.id && item.fen === game.fen())
-  const boardFeedback = message || (isLesson ? lesson.goal : page === 'variations' ? responses[response].description
+  const boardFeedback = message || (demo ? demo.explanation : isLesson ? lesson.goal : page === 'variations' ? responses[response].description
     : page === 'unexpected' && review ? (review.source === 'opponent'
       ? `White chose ${review.played} instead of ${review.expected}. Try a reply as Black.`
       : `Played ${review.played}. Lesson move: ${review.expected}.`)
     : page === 'computer' ? `You play ${sideName(player)}. The local engine plays the other side.`
     : 'Play both sides or request a local move suggestion.')
-  const boardSide = isLesson ? lesson.side : page === 'computer' ? player : page === 'unexpected' && review
+  const boardSide = isLesson || demo ? lesson.side : page === 'computer' ? player : page === 'unexpected' && review
     ? (review.source === 'opponent' || review.fen.split(' ')[1] === 'b' ? 'b' : 'w') : 'w'
+  const progress = isLesson ? lessonStep(lesson, plies) : demo ? { current: demoStep, total: lesson.line.length } : null
+  const moveHistory = history.slice(-6).map(move =>
+    `${move.before.split(' ')[5]}${move.color === 'w' ? '.' : '…'}${move.san}`).join('  ')
 
   function showVariations() {
     setResponse('accepted')
@@ -329,55 +355,95 @@ function GambitLab() {
 
     <div className="screen" key={page}>
     {page === 'home' && <>
-      <Heading title={resumeLesson || total ? 'Continue learning' : 'Learn the Stafford Gambit'} detail="Learn the idea, practise the moves, and review what you miss." />
-      <div className="home-board">
-        <Board game={lessonGame(lessons[2], 0)} side="w" selected={null} themes={themes} />
+      <Heading title="Continue learning" detail={opening.name} />
+      <div className="dashboard-progress"><span>{total} of {lessons.length} lessons complete</span>
+        <progress max={lessons.length} value={total} aria-label="Stafford lessons complete" />
       </div>
       <button className="primary full" disabled={!progressReady} onClick={() => start(resumeLesson ?? nextLesson, checkpoint?.plies)}>
-        {resumeLesson ? `Resume ${resumeLesson.title}` : total ? nextLesson.title : 'Start first lesson'}
+        {resumeLesson ? `Resume ${resumeLesson.title}` : total === lessons.length ? `Replay ${nextLesson.title}`
+          : total ? `Start ${nextLesson.title}` : 'Start first lesson'}
       </button>
-      <Row title="View Stafford Gambit" detail={`${total} of ${lessons.length} lessons complete`} onClick={() => changePage('opening')} />
-      <Row title="Find a practice path" onClick={() => changePage('recommend')} />
+      <Section title="Explore and practise">
+        <div className="dashboard-links">
+          <button className="secondary" onClick={() => selectTab('library')}>Explore gambits</button>
+          <button className="secondary" disabled={!progressReady} onClick={() => start(lessons[1])}>Trap training</button>
+          <button className="secondary" onClick={() => selectTab('practice')}>Computer practice</button>
+          <button className="secondary" onClick={() => openBoard('analysis')}>Position analysis</button>
+        </div>
+      </Section>
+      <Section title="Learning activity">
+        <p>{total === 0 ? 'No lessons completed yet.' : lessons.filter(item => completed.includes(item.id)).map(item => item.title).join(' · ')}</p>
+        {learning.mistakes.length > 0 && <Row title="Review lesson deviations" detail={`${learning.mistakes.length} saved positions`} onClick={() => changePage('mistakes')} />}
+      </Section>
     </>}
 
     {page === 'library' && <Library open={() => changePage('opening')} compare={() => changePage('compare')} completed={total === lessons.length} />}
 
     {page === 'opening' && <>
-      <Heading title={opening.name} detail={opening.eco} />
+      <Heading title={opening.name} detail={gambitMetadata} />
       <p>{opening.intro}</p>
       <p className="notation">1. e4 e5 2. Nf3 Nf6 3. Nxe5 Nc6 4. Nxc6 dxc6</p>
-      <Section title="Guided training">{lessons.map(item => <Row key={item.id} title={item.title}
-        detail={`Play as ${sideName(item.side)}${completed.includes(item.id) ? ' · Complete' : ''}`}
-        disabled={!progressReady} onClick={() => start(item)} />)}</Section>
-      <Section title="Explore">
+      <button className="primary full" disabled={!progressReady} onClick={() => start(resumeLesson ?? nextLesson, checkpoint?.plies)}>
+        {resumeLesson ? `Resume ${resumeLesson.title}` : `Start ${nextLesson.title}`}
+      </button>
+      <Section title="Fundamentals">
+        <Row title="Watch a guided demonstration" detail="Walk through the f2 idea move by move" onClick={() => showDemo(lessons[0])} />
+        <Row title="Aim at f2" detail="Practice drill · Black" disabled={!progressReady} onClick={() => start(lessons[0])} />
+      </Section>
+      <Section title="Variations">
         <Row title="Opponent variations" detail="Accepted and declined responses" onClick={showVariations} />
         <Row title="Position analysis" detail="Play both sides from the opening" onClick={() => openBoard('analysis')} />
         <Row title="Gambit comparison" onClick={() => changePage('compare')} />
       </Section>
+      <Section title="Traps and defensive lessons">
+        {lessons.slice(1).map(item => <section key={item.id}><Row title={item.title}
+          detail={`Practice drill · ${sideName(item.side)}${completed.includes(item.id) ? ' · Complete' : ''}`}
+          disabled={!progressReady} onClick={() => start(item)} />
+          <Row title={`Demonstrate: ${item.title}`} onClick={() => showDemo(item)} /></section>)}
+        <Row title="Find a practice path" onClick={() => changePage('recommend')} />
+      </Section>
     </>}
 
     {isBoard && <>
+      <div className="training-header">
       <Heading title={heading} />
       {page === 'variations' && <div className="segmented" aria-label="Response">
         {(['accepted', 'declined'] as const).map(branch => <button key={branch} aria-pressed={branch === response}
           onClick={() => { setResponse(branch); setStep(responses[branch].moves.length) }}>{responses[branch].title}</button>)}
       </div>}
+      {progress && <div className="lesson-meter">
+        <span>{demo ? 'Guided demonstration' : 'Practice drill'} · {demo ? 'Ply' : 'Step'} {progress.current}/{progress.total}</span>
+        <progress aria-label="Lesson moves completed" max={progress.total} value={demo ? progress.current : progress.current - 1} />
+      </div>}
       <div className="board-context" data-tone={tone} role="status">
-        <strong>{thinking ? 'Analysing' : turnLabel}</strong><span>{boardFeedback}</span>
+        <strong>{thinking ? 'Analysing' : turnLabel}</strong>
+        {(isLesson || demo || page === 'computer') && <small>{demo ? sideName(boardSide) + ' perspective' : `You: ${sideName(boardSide)} · Opponent: ${sideName(boardSide === 'w' ? 'b' : 'w')}`}</small>}
+        <span>{boardFeedback}</span>
       </div>
+      </div>
+      <div className="board-stage">
       <Board game={game} side={boardSide} selected={selected} onTap={isLesson || playable ? tap : undefined}
-        themes={themes} last={last ? [last.from, last.to] : undefined} />
+        themes={themes} last={last ? [last.from, last.to] : undefined}
+        arrow={annotatedMove && annotation ? { from: annotatedMove.from, to: annotatedMove.to,
+          label: `${annotation.label}: ${annotatedMove.from} to ${annotatedMove.to}` } : null} />
+      </div>
       <div className="board-tools">
+        <div className="move-history" aria-label="Recent moves">{moveHistory || 'No moves yet'}</div>
+        {demo && <div className="actions response-actions">
+          <button className="secondary" aria-label="Previous move" disabled={!demoStep} onClick={() => setDemoStep(demoStep - 1)}>‹</button>
+          <button className="secondary" aria-label="Next move" disabled={demoStep >= lesson.line.length} onClick={() => setDemoStep(demoStep + 1)}>›</button>
+          <button className="primary" onClick={() => start(lesson, 0, true)}>Start practice drill</button>
+        </div>}
         {promotion && <div className="actions" role="group" aria-label="Choose promotion piece">
           {(['q', 'r', 'b', 'n'] as const).map(piece => <button key={piece} className="secondary"
             onClick={() => commit(promotion.from, promotion.to, piece)}>{names[piece]}</button>)}
         </div>}
         {!promotion && isLesson && <div className="actions">
-          <button className="primary" onClick={() => feedback(lesson.hints[plies / 2])}>Hint</button>
+          <button className="hint-button" onClick={showHint}>Hint</button>
           <button className="secondary" onClick={() => start(lesson, 0, true)}>Restart</button>
           {lastMistake && <button className="secondary" onClick={() => openReview(lastMistake)}>Review deviation</button>}
         </div>}
-        {!promotion && (page === 'analysis' || page === 'unexpected') && <div className="actions">
+        {!promotion && (page === 'analysis' || page === 'unexpected') && <div className="actions analysis-actions">
           <button className="primary" disabled={thinking || finished} onClick={() => requestEngine(game.fen(), false)}>{engineFailed ? 'Retry engine' : 'Suggest move'}</button>
           {page === 'unexpected' && review && !played.length &&
             <button className="secondary" onClick={() => {
@@ -385,9 +451,13 @@ function GambitLab() {
               setPlayed([review.played])
               feedback(`Replayed ${review.played}. Try a reply or ask the engine.`)
             }}>Replay deviation</button>}
-          <button className="secondary" disabled={!played.length} onClick={() => { clearInteraction(); setPlayed(played.slice(0, -1)) }}>Undo</button>
-          <button className="secondary" disabled={!played.length} onClick={() => { clearInteraction(); setPlayed([]) }}>Reset</button>
+          {(page !== 'unexpected' || !review || played.length > 0) && <>
+            <button className="secondary" disabled={!played.length} onClick={() => { clearInteraction(); setPlayed(played.slice(0, -1)) }}>Undo</button>
+            <button className="secondary" disabled={!played.length} onClick={() => { clearInteraction(); setPlayed([]) }}>Reset</button>
+          </>}
         </div>}
+        {(page === 'analysis' || page === 'unexpected') && !promotion &&
+          <small className="engine-note">Local engine · two plies · one move suggestion</small>}
         {!promotion && page === 'computer' && <div className="actions">
           {engineFailed && <button className="primary" onClick={() => setEngineFailed(false)}>Retry engine</button>}
           <button className="secondary" disabled={!played.length} onClick={() => {
@@ -396,9 +466,9 @@ function GambitLab() {
           }}>Undo turn</button>
           <button className="secondary" onClick={() => { clearInteraction(); setPlayed([]) }}>Restart</button>
         </div>}
-        {page === 'variations' && <div className="actions">
+        {page === 'variations' && <div className="actions response-actions">
           <button className="secondary" aria-label="Previous move" disabled={!step} onClick={() => setStep(step - 1)}>‹</button>
-          <span className="move-step" aria-live="polite">{last?.san ?? 'Start'} · {step}/{responses[response].moves.length}</span>
+          <span className="move-step" aria-live="polite">{step}/{responses[response].moves.length}</span>
           <button className="secondary" aria-label="Next move" disabled={step >= responses[response].moves.length} onClick={() => setStep(step + 1)}>›</button>
           <button className="primary" onClick={() => response === 'declined'
             ? openOpponentDeviation() : openBoard('analysis', response)}>
@@ -448,7 +518,7 @@ function GambitLab() {
 
     {page === 'recommend' && <Recommendation go={changePage} />}
     {page === 'progress' && <ProgressScreen completed={completed} learning={learning} go={changePage} />}
-    {page === 'mistakes' && <Mistakes items={learning.mistakes} review={openReview} />}
+    {page === 'mistakes' && <Deviations items={learning.mistakes} review={openReview} />}
 
     {page === 'settings' && <>
       <Heading title="Settings" />
@@ -500,7 +570,7 @@ function GambitLab() {
 
     {!isBoard && <nav className="tabs" aria-label="Primary">
       {(Object.keys(tabs) as Tab[]).map(tab => <button key={tab} aria-current={tab === activeTab ? 'page' : undefined}
-        onClick={() => selectTab(tab)}>{tabs[tab]}</button>)}
+        onClick={() => selectTab(tab)}><TabIcon tab={tab} />{tabs[tab]}</button>)}
     </nav>}
   </main>
 }
