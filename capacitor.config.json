@@ -1,0 +1,9 @@
+{
+  "appId": "com.gambitlab.app",
+  "appName": "GambitLab",
+  "webDir": "dist",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "auto",
+    "minWebViewVersion": 90
+  }
+}
